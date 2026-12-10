@@ -92,6 +92,14 @@ main{padding:6px calc(4px + var(--sr)) calc(20px + var(--sb)) calc(4px + var(--s
 #setup button{width:100%;padding:13px;font-size:16px}
 #setup .warn{background:rgba(232,93,93,.15);border:1px solid var(--red);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:14px}
 #setup ol{padding-left:20px;color:var(--mut);font-size:14px}
+.t .r{position:absolute;left:3px;top:3px;background:rgba(0,0,0,.65);color:#ffd24a;font-size:10px;padding:0 5px;border-radius:4px}
+#vstars{display:flex;gap:2px;margin:2px 0 8px}
+#vstars button{background:none;border:none;color:#ffd24a;font-size:30px;line-height:1;padding:2px 4px}
+#vstars button.off{color:rgba(255,255,255,.35)}
+#rated{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+#rated .chip{color:#1a1a1a}
+.sec{font-weight:700;margin:18px 0 6px}
+#sendRatings{width:100%;margin-top:16px;padding:12px}
 #linkBtn{display:block;margin:22px auto 0;background:none;border:none;color:var(--mut);font-size:13px;text-decoration:underline}
 </style>
 </head>
@@ -111,9 +119,14 @@ main{padding:6px calc(4px + var(--sr)) calc(20px + var(--sb)) calc(4px + var(--s
 <div id="sheet" hidden>
   <div class="hrow"><h2>Tags</h2></div>
   <input id="tsearch" type="search" placeholder="Chercher un tag…" autocomplete="off">
+  <div class="sec">⭐ Note</div>
+  <div id="rated"></div>
+  <div class="sec">🏷 Tags</div>
   <p class="hint">Touchez un tag <b>une fois</b> pour l'inclure (orange), <b>deux fois</b> pour l'exclure (rouge, barré), <b>trois fois</b> pour l'enlever.</p>
   <div id="tgrid"></div>
   <div id="tothers"></div>
+  <button id="sendRatings">📤 Envoyer mes notes au Mac</button>
+  <p class="hint" id="sendHint">Les notes sont gardées dans cet iPhone. Pour les enregistrer aussi dans la Photothèque, envoyez-les au Mac (AirDrop, mail…), puis utilisez « Importer les notes de l'iPhone » dans la fenêtre Album iPhone.</p>
   <button id="linkBtn">⚙ Changer le lien de l'album</button>
 </div>
 <div id="sheetbar" hidden><button id="clearBtn">Tout effacer</button><button id="seeBtn" class="primary"></button></div>
@@ -123,7 +136,7 @@ main{padding:6px calc(4px + var(--sr)) calc(20px + var(--sb)) calc(4px + var(--s
   <img id="vimg" alt="" draggable="false">
   <div id="vtop"><button id="vclose">✕</button><span id="vpos"></span><span style="width:44px"></span></div>
   <button class="nav p" id="vprev">‹</button><button class="nav n" id="vnext">›</button>
-  <div id="vbot"><div id="vname"></div><div id="vtags"></div></div>
+  <div id="vbot"><div id="vstars"></div><div id="vname"></div><div id="vtags"></div></div>
 </div>
 
 <script>
@@ -214,9 +227,18 @@ document.title = A.title || 'Album photos';
 
 const photos = A.photos;
 const inc = new Set(), exc = new Set();
-let newestFirst = true, list = [];
-if (!URLS) try { const s = JSON.parse(localStorage.getItem('album-state') || '{}'); (s.inc || []).forEach(t => inc.add(t)); (s.exc || []).forEach(t => exc.add(t)); if (s.old) newestFirst = false; } catch {}
-function saveState() { if (URLS) return; try { localStorage.setItem('album-state', JSON.stringify({inc: [...inc], exc: [...exc], old: !newestFirst})); } catch {} }
+let sortMode = 'new', minStars = 0, list = [];   // tri : 'new' récentes, 'old' anciennes, 'best' mieux notées
+if (!URLS) try { const s = JSON.parse(localStorage.getItem('album-state') || '{}'); (s.inc || []).forEach(t => inc.add(t)); (s.exc || []).forEach(t => exc.add(t)); sortMode = s.sort || (s.old ? 'old' : 'new'); minStars = s.min || 0; } catch {}
+function saveState() { if (URLS) return; try { localStorage.setItem('album-state', JSON.stringify({inc: [...inc], exc: [...exc], sort: sortMode, min: minStars})); } catch {} }
+/* Notes : celles venues du Mac (dans album.js), remplacées par celles données sur cet iPhone */
+const RKEY = 'album-ratings';
+let myRatings = {};
+if (!URLS) try { myRatings = JSON.parse(localStorage.getItem(RKEY) || '{}') || {}; } catch {}
+const rating = p => (p.i in myRatings ? myRatings[p.i] : (p.r || 0));
+function setRating(p, n) {
+  myRatings[p.i] = n;
+  if (!URLS) try { localStorage.setItem(RKEY, JSON.stringify(myRatings)); } catch {}
+}
 
 /* Tags présents dans l'album, triés par nombre de photos */
 const tagCount = new Map();
@@ -225,6 +247,7 @@ const tags = [...tagCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]
 for (const s of [inc, exc]) for (const t of [...s]) if (!tagCount.has(t)) s.delete(t);
 const has = (p, t) => (p.t || []).includes(t);
 function matches(p) {
+  if (minStars && rating(p) < minStars) return false;
   for (const t of inc) if (!has(p, t)) return false;
   for (const t of exc) if (has(p, t)) return false;
   return true;
@@ -246,10 +269,17 @@ function load(tile) {
   im.src = U('t', tile.dataset.id);
 }
 function render() {
-  list = photos.filter(matches).sort((a, b) => ((b.y || 0) - (a.y || 0)) * (newestFirst ? 1 : -1) || (a.o || 0) - (b.o || 0));
+  const byYear = (a, b) => ((b.y || 0) - (a.y || 0)) * (sortMode === 'old' ? -1 : 1) || (a.o || 0) - (b.o || 0);
+  list = photos.filter(matches).sort(sortMode === 'best' ? (a, b) => rating(b) - rating(a) || byYear(a, b) : byYear);
   $('#count').textContent = list.length + ' / ' + photos.length;
-  $('#sortBtn').textContent = newestFirst ? '↓ Récentes' : '↑ Anciennes';
+  $('#sortBtn').textContent = {new: '↓ Récentes', old: '↑ Anciennes', best: '★ Mieux notées'}[sortMode];
   const act = $('#active'); act.innerHTML = '';
+  if (minStars) {
+    const c = document.createElement('button'); c.className = 'chip'; c.textContent = '★ ' + minStars + (minStars < 5 ? ' et +' : '');
+    const x = document.createElement('b'); x.textContent = '✕'; c.append(x);
+    c.onclick = () => { minStars = 0; saveState(); render(); };
+    act.append(c);
+  }
   for (const t of inc) act.append(chip(t, 'in'));
   for (const t of exc) act.append(chip(t, 'ex'));
   const g = $('#grid'); g.innerHTML = '';
@@ -258,7 +288,7 @@ function render() {
   let year = null, box = null, n = 0, head = null;
   const frag = document.createDocumentFragment();
   list.forEach((p, i) => {
-    if (!S.yearHeads) { if (!box) { box = document.createElement('div'); box.className = 'g flat'; frag.append(box); } }
+    if (!S.yearHeads || sortMode === 'best') { if (!box) { box = document.createElement('div'); box.className = 'g flat'; frag.append(box); } }
     else if (p.y !== year || !box) {
       if (head) head.lastChild.textContent = n + (n > 1 ? ' photos' : ' photo');
       year = p.y; n = 0;
@@ -271,6 +301,7 @@ function render() {
     const d = document.createElement('div'); d.className = 't'; d.dataset.id = p.i; d.dataset.k = i;
     d.append(document.createElement('img'));
     if (S.years && p.y) { const y = document.createElement('span'); y.className = 'y'; y.textContent = (p.a ? '~' : '') + p.y; d.append(y); }
+    const rr = rating(p); if (rr) { const r = document.createElement('span'); r.className = 'r'; r.textContent = '★' + rr; d.append(r); }
     box.append(d);
     if (io) io.observe(d); else load(d);
   });
@@ -285,10 +316,19 @@ function chip(t, kind) {
   return c;
 }
 $('#grid').addEventListener('click', e => { const t = e.target.closest('.t'); if (t) openViewer(+t.dataset.k); });
-$('#sortBtn').onclick = () => { newestFirst = !newestFirst; saveState(); render(); scrollTo(0, 0); };
+$('#sortBtn').onclick = () => { sortMode = {new: 'old', old: 'best', best: 'new'}[sortMode]; saveState(); render(); scrollTo(0, 0); };
 
 /* ---------- Panneau des tags ---------- */
 function renderSheet() {
+  const rb = $('#rated'); rb.innerHTML = '';
+  [[0, 'Toutes'], [1, '★ 1 et +'], [2, '★ 2 et +'], [3, '★ 3 et +'], [4, '★ 4 et +'], [5, '★ 5']].forEach(([n, l]) => {
+    const c = document.createElement('button'); c.className = 'chip' + (minStars === n ? '' : ' neutral'); c.textContent = l;
+    c.onclick = () => { minStars = n; saveState(); renderSheet(); };
+    rb.append(c);
+  });
+  const nr = Object.values(myRatings).filter(x => x).length;
+  $('#sendRatings').hidden = $('#sendHint').hidden = !!URLS || !Object.keys(myRatings).length;
+  $('#sendRatings').textContent = '📤 Envoyer mes notes au Mac (' + nr + ' photo' + (nr > 1 ? 's' : '') + ' notée' + (nr > 1 ? 's' : '') + ')';
   const q = lc($('#tsearch').value.trim());
   const shown = tags.filter(([t]) => !q || lc(t).includes(q));
   const top = shown.slice(0, 30), rest = shown.slice(30);
@@ -319,7 +359,18 @@ function openSheet() { $('#sheet').hidden = false; $('#sheetbar').hidden = false
 function closeSheet() { $('#sheet').hidden = true; $('#sheetbar').hidden = true; document.body.style.overflow = ''; render(); scrollTo(0, 0); }
 $('#tagsBtn').onclick = openSheet;
 $('#seeBtn').onclick = closeSheet;
-$('#clearBtn').onclick = () => { inc.clear(); exc.clear(); saveState(); renderSheet(); };
+$('#clearBtn').onclick = () => { inc.clear(); exc.clear(); minStars = 0; saveState(); renderSheet(); };
+/* Envoyer les notes au Mac : un petit fichier, par le menu Partager de l'iPhone */
+$('#sendRatings').onclick = async () => {
+  const data = JSON.stringify({type: 'notes-album', album: A.title || '', date: new Date().toISOString(), ratings: myRatings});
+  const name = 'notes-album.json';
+  const file = new File([data], name, {type: 'application/json'});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: 'Notes de l\'album'}); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+};
 $('#tsearch').addEventListener('input', renderSheet);
 
 /* ---------- Visionneuse : glisser, pincer pour zoomer, toucher pour masquer les infos ---------- */
@@ -334,7 +385,9 @@ function openViewer(i) { vi = i; V.hidden = false; V.classList.remove('bare'); d
 function closeViewer(fromHistory) {
   if (V.hidden) return;
   V.hidden = true; img.removeAttribute('src'); document.body.style.overflow = '';
-  const t = document.querySelector('.t[data-k="' + vi + '"]'); if (t) t.scrollIntoView({block: 'center'});
+  const keep = list[vi]; render();
+  const k2 = keep ? list.indexOf(keep) : -1;
+  const t = document.querySelector('.t[data-k="' + (k2 >= 0 ? k2 : vi) + '"]'); if (t) t.scrollIntoView({block: 'center'});
   if (!URLS && !fromHistory && history.state && history.state.v) history.back();
 }
 window.addEventListener('popstate', () => closeViewer(true));
@@ -349,6 +402,7 @@ function show() {
   [vi + 1, vi - 1].forEach(k => { if (list[k]) new Image().src = U('p', list[k].i); });
   $('#vpos').textContent = (vi + 1) + ' / ' + list.length;
   $('#vname').textContent = (p.y ? (p.a ? '~' : '') + p.y + ' · ' : '') + p.n;
+  renderStars(p);
   const vt = $('#vtags'); vt.innerHTML = '';
   for (const t of p.t || []) {
     const c = document.createElement('button'); c.className = 'chip neutral'; c.textContent = '#' + t;
@@ -357,6 +411,16 @@ function show() {
   }
   $('#vprev').style.visibility = vi > 0 ? '' : 'hidden';
   $('#vnext').style.visibility = vi < list.length - 1 ? '' : 'hidden';
+}
+function renderStars(p) {
+  const box = $('#vstars'); box.innerHTML = '';
+  const r = rating(p);
+  for (let n = 1; n <= 5; n++) {
+    const b = document.createElement('button'); b.textContent = n <= r ? '★' : '☆'; if (n > r) b.className = 'off';
+    b.setAttribute('aria-label', n + ' étoile' + (n > 1 ? 's' : ''));
+    b.onclick = ev => { ev.stopPropagation(); setRating(p, rating(p) === n ? 0 : n); renderStars(p); };   // retoucher la même étoile : enlever la note
+    box.append(b);
+  }
 }
 function go(d) { const k = vi + d; if (k < 0 || k >= list.length) { dx = 0; apply(true); return; } vi = k; show(); }
 $('#vclose').onclick = e => { e.stopPropagation(); closeViewer(); };
