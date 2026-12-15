@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="base_de_donnee">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>base_de_donnee</title>
+<style>
+:root{--acc:#f0a830;--bg:#16181d;--panel:#1f232b;--line:#2e333d;--txt:#e8e8ea;--mut:#9aa0ab;--red:#e85d5d;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+html.clair{--bg:#eef0f3;--panel:#fff;--line:#d3d7de;--txt:#1d1f24;--mut:#636975}
+html.clair header{background:rgba(238,240,243,.92)}
+html.clair button{background:#e5e8ed}
+html.clair button.primary{background:var(--acc)}
+html.clair #sheet,html.clair #sheetbar,html.clair #tabs{background:rgba(238,240,243,.96)}
+html.clair #tsearch,html.clair .field{background:#fff}
+html.clair .t,html.clair .ti,html.clair .fc .fi,html.clair .ac .ai{background:#dfe3e9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;background:#2b3039;border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#1a1a1a;font-weight:600}
+#bg{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat}
+#bgdim{position:fixed;inset:0;z-index:-1}
+/* Bandeau : une bande noire au-dessus (sous la barre d'état de l'iPhone), haute de la moitié du bandeau */
+header{position:sticky;top:0;z-index:5;background:rgba(22,24,29,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  padding:calc(8px + var(--st) + var(--band,0px)) calc(12px + var(--sr)) 8px calc(12px + var(--sl));border-bottom:1px solid var(--line)}
+header::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--st) + var(--band,0px));background:#000;z-index:-0}
+header.banner{background-size:cover;background-position:center;min-height:calc(var(--bh,120px) + var(--st) + var(--band,0px));display:flex;flex-direction:column;justify-content:flex-end}
+header.banner #count{color:#fff;text-shadow:0 1px 4px #000}
+.hrow{display:flex;align-items:center;gap:8px}
+#count{color:var(--mut);font-size:13px}
+#active{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#active:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:4px 11px;font-size:14px;font-weight:600;background:var(--acc);color:#1a1a1a;border:none}
+.chip.ex{background:var(--red);color:#fff;text-decoration:line-through}
+.chip.neutral{background:#2b3039;color:var(--txt);font-weight:400;border:1px solid var(--line)}
+.chip b{opacity:.6}
+main{padding:6px calc(4px + var(--sr)) calc(84px + var(--sb)) calc(4px + var(--sl))}
+.yh{font-weight:700;font-size:20px;padding:14px 6px 6px}
+.yh span{color:var(--mut);font-weight:400;font-size:13px;margin-left:6px}
+.g{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:var(--gap,3px)}
+.g.flat{margin-top:4px}
+.t{position:relative;aspect-ratio:1;background:#111318;overflow:hidden;border-radius:var(--rad,4px);cursor:pointer}
+.t img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
+.t img.ok{opacity:1}
+.t .y{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;padding:0 5px;border-radius:4px}
+.t .r{position:absolute;left:3px;top:3px;background:rgba(0,0,0,.65);color:#ffd24a;font-size:10px;padding:0 5px;border-radius:4px}
+.t .gif{position:absolute;right:3px;top:3px;background:rgba(0,0,0,.65);color:#fff;font-size:9px;font-weight:700;padding:0 4px;border-radius:4px}
+.empty{text-align:center;color:var(--mut);padding:60px 20px;line-height:1.6}
+/* Films */
+.fg{display:grid;grid-template-columns:repeat(var(--fcols,2),1fr);gap:8px;padding:6px 2px}
+.fc{cursor:pointer;min-width:0}
+.fc .fi{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#111318 center/cover no-repeat}
+.fc .fi::after{content:'▶';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;padding-left:3px;box-sizing:border-box}
+.fc .d{position:absolute;right:5px;bottom:5px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;padding:1px 6px;border-radius:4px}
+.fc .fn{font-size:13px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc .fy{font-size:11px;color:var(--mut)}
+/* Albums */
+.ag{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 4px}
+.ac{cursor:pointer;min-width:0;position:relative}
+.ac .ai{aspect-ratio:1;border-radius:14px;background:#111318 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--mut)}
+.ac .an{font-weight:700;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac .ak{font-size:12px;color:var(--mut)}
+.ac .at{font-size:12px;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac .adel{position:absolute;top:6px;right:6px;padding:2px 8px;background:rgba(0,0,0,.6);color:#fff;border-color:rgba(255,255,255,.3);font-size:12px}
+.atop{display:flex;gap:8px;align-items:center;padding:8px 4px 2px}
+.atop h2{margin:0;font-size:20px;flex:1}
+/* Onglets du bas */
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;background:rgba(22,24,29,.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px calc(8px + var(--sr)) calc(6px + var(--sb)) calc(8px + var(--sl))}
+#tabs button{flex:1;background:none;border:none;border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:var(--mut)}
+#tabs button b{font-size:21px;line-height:1.1;font-weight:400}
+#tabs button.on{color:var(--acc);font-weight:600}
+/* Panneau des tags */
+#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(10px + var(--st)) calc(14px + var(--sr)) calc(90px + var(--sb)) calc(14px + var(--sl))}
+#sheet h2{margin:4px 0 10px;font-size:20px;flex:1}
+#tsearch,.field{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#12141a;color:var(--txt);font-size:16px;margin-bottom:6px}
+.hint{color:var(--mut);font-size:13px;margin:6px 0 12px}
+#tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tc{border-radius:14px;padding:5px;border:2px solid transparent;cursor:pointer}
+.tc.in{border-color:var(--acc);background:rgba(240,168,48,.15)}
+.tc.ex{border-color:var(--red);background:rgba(232,93,93,.15)}
+.tc.ex .ti{filter:grayscale(1) opacity(.45)}
+.tc.ex .tn{text-decoration:line-through;color:var(--red)}
+.ti{aspect-ratio:1;border-radius:12px;background:#111318 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:26px}
+.tn{margin-top:6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk{color:var(--mut);font-size:12px}
+#tothers{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#sheetbar{position:fixed;left:0;right:0;bottom:0;z-index:21;display:flex;gap:10px;padding:10px calc(14px + var(--sr)) calc(10px + var(--sb)) calc(14px + var(--sl));background:rgba(22,24,29,.96);border-top:1px solid var(--line)}
+#sheetbar button{flex:1;padding:12px}
+#rated{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.sec{font-weight:700;margin:18px 0 6px}
+.wide{width:100%;margin-top:12px;padding:12px}
+.link{display:block;margin:18px auto 0;background:none;border:none;color:var(--mut);font-size:13px;text-decoration:underline}
+#ver{text-align:center;color:var(--mut);font-size:11px;margin-top:14px}
+/* Visionneuse photo */
+#viewer{position:fixed;inset:0;z-index:30;background:#000;touch-action:none;overflow:hidden}
+#vbg{position:absolute;inset:-60px;background:center/cover no-repeat;filter:blur(40px) brightness(.5)}
+#vimg{position:absolute;left:50%;top:50%;max-width:100vw;max-height:100%;transform-origin:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform}
+#vtop,#vbot{position:absolute;left:0;right:0;z-index:2;transition:opacity .2s;background:linear-gradient(rgba(0,0,0,.65),rgba(0,0,0,0))}
+#vtop{top:0;display:flex;align-items:center;gap:10px;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 18px calc(12px + var(--sl))}
+#vbot{bottom:0;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.75));padding:24px calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl))}
+#viewer.bare #vtop,#viewer.bare #vbot{opacity:0;pointer-events:none}
+#vtop button,#ftop button{background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.2);color:#fff}
+#vpos{color:#ddd;font-size:14px;flex:1;text-align:center}
+#vname,#fname{color:#bbb;font-size:12px;margin-bottom:6px;word-break:break-all}
+#vtags,#ftags{display:flex;flex-wrap:wrap;gap:6px}
+#vtags .chip,#ftags .chip{font-size:13px;padding:3px 10px}
+#vstars{display:flex;gap:2px;margin:2px 0 8px}
+#vstars button{background:none;border:none;color:#ffd24a;font-size:30px;line-height:1;padding:2px 4px}
+#vstars button.off{color:rgba(255,255,255,.35)}
+.nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;background:rgba(255,255,255,.08);border:none;color:#fff;font-size:34px;width:46px;height:90px;border-radius:10px}
+.nav.p{left:8px}.nav.n{right:8px}
+@media (hover:none){.nav{display:none}}
+/* Lecteur de films */
+#fplayer{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
+#ftop{display:flex;align-items:center;gap:10px;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 8px calc(12px + var(--sl));color:#fff}
+#ftitle{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fvid{flex:1;min-height:0;width:100%;background:#000}
+#fbot{padding:10px calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl))}
+#ferr{color:#fff;background:rgba(120,30,30,.85);padding:14px;border-radius:10px;margin:10px}
+/* Écrans : lien, code */
+.screen{max-width:520px;margin:0 auto;padding:calc(40px + var(--st)) 22px 40px;line-height:1.55}
+.screen h2{font-size:24px;margin:0 0 12px}
+.screen input[type=url],.screen input[type=password],.screen input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#12141a;color:var(--txt);font-size:18px;margin:10px 0}
+.screen button.primary{width:100%;padding:13px;font-size:16px}
+.screen .warn{background:rgba(232,93,93,.15);border:1px solid var(--red);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:14px}
+.screen ol{padding-left:20px;color:var(--mut);font-size:14px}
+.screen label{display:flex;gap:8px;align-items:center;margin:6px 0 14px;color:var(--mut)}
+.lockic{font-size:54px;text-align:center;margin:20px 0 6px}
+#lock{position:fixed;inset:0;z-index:40;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center}
+#lock .screen{text-align:center;padding:24px 22px;margin:0 18px;max-width:420px;width:100%;background:rgba(10,12,16,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:22px;color:#fff}
+#lock .screen h2{color:#fff}
+#lock .lockic{font-size:40px;margin:0 0 4px}
+#intro{position:fixed;inset:0;z-index:45;background:#000;display:flex;align-items:center;justify-content:center}
+#intro video{width:100%;height:100%;object-fit:cover}
+#intro button{position:absolute;right:calc(14px + var(--sr));bottom:calc(20px + var(--sb));background:rgba(0,0,0,.5);color:#fff;border-color:rgba(255,255,255,.35)}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="bgdim"></div>
+<header>
+  <div class="hrow">
+    <button id="sortBtn" title="Ordre">↓ Récentes</button>
+    <button id="tagsBtn" class="primary">🏷 Tags</button>
+    <span style="flex:1"></span>
+    <span id="count"></span>
+  </div>
+  <div id="active"></div>
+</header>
+<main id="grid"></main>
+<nav id="tabs">
+  <button data-s="photos"><b>📷</b><span>Photos</span></button>
+  <button data-s="films"><b>🎬</b><span>Films</span></button>
+  <button data-s="albums"><b>📚</b><span>Albums</span></button>
+</nav>
+
+<div id="sheet" hidden>
+  <div class="hrow"><h2>Tags</h2></div>
+  <input id="tsearch" type="search" placeholder="Chercher un tag…" autocomplete="off">
+  <div id="rateBox"><div class="sec">⭐ Note</div><div id="rated"></div></div>
+  <div class="sec">🏷 Tags</div>
+  <p class="hint">Touchez un tag <b>une fois</b> pour l'inclure (orange), <b>deux fois</b> pour l'exclure (rouge, barré), <b>trois fois</b> pour l'enlever.</p>
+  <div id="tgrid"></div>
+  <div id="tothers"></div>
+  <button id="saveAlbum" class="wide">📚 Enregistrer ces tags comme album</button>
+  <button id="sendRatings" class="wide">📤 Envoyer mes notes au Mac</button>
+  <p class="hint" id="sendHint">Les notes sont gardées dans cet iPhone. Pour les enregistrer aussi dans la Photothèque, envoyez-les au Mac (AirDrop, mail…), puis utilisez « Importer les notes de l'iPhone » dans la fenêtre Album iPhone.</p>
+  <button id="lockBtn" class="link" hidden>🔒 Verrouiller l'album (redemander le code)</button>
+  <button id="linkBtn" class="link">⚙ Changer le lien de l'album</button>
+  <div id="ver"></div>
+</div>
+<div id="sheetbar" hidden><button id="clearBtn">Tout effacer</button><button id="seeBtn" class="primary"></button></div>
+
+<div id="viewer" hidden>
+  <div id="vbg"></div>
+  <img id="vimg" alt="" draggable="false">
+  <div id="vtop"><button id="vclose">✕</button><span id="vpos"></span><span style="width:44px"></span></div>
+  <button class="nav p" id="vprev">‹</button><button class="nav n" id="vnext">›</button>
+  <div id="vbot"><div id="vstars"></div><div id="vname"></div><div id="vtags"></div></div>
+</div>
+
+<div id="fplayer" hidden>
+  <div id="ftop"><button id="fclose">✕</button><span id="ftitle"></span><button id="fprev">‹</button><button id="fnext">›</button></div>
+  <video id="fvid" controls playsinline preload="metadata"></video>
+  <div id="ferr" hidden></div>
+  <div id="fbot"><div id="fname"></div><div id="ftags"></div></div>
+</div>
+
+<script>
+"use strict";
+const VERSION = '2026-12-15b';
+const $ = s => document.querySelector(s);
+const lc = s => s.toLocaleLowerCase('fr');
+
+/* ---------- Démarrage ----------
+   La page est hébergée sur GitHub Pages ; l'album (hashtags, photos, films) est lu sur la Freebox,
+   à l'adresse du lien de partage du dossier PhotoAlbum, mémorisée sur l'iPhone. */
+const BASE_KEY = 'album-base';
+function readBase() {
+  let h = '';
+  try { h = decodeURIComponent(location.hash.slice(1)); } catch {}
+  if (/^https?:\/\//i.test(h)) {
+    if (!h.endsWith('/')) h += '/';
+    try { localStorage.setItem(BASE_KEY, h); } catch {}
+    return h;
+  }
+  try { return localStorage.getItem(BASE_KEY) || ''; } catch { return ''; }
+}
+function loadScript(src, keep) {
+  return new Promise(res => {
+    const el = document.createElement('script');
+    let done = false;
+    const end = ok => { if (done) return; done = true; if (!keep) el.remove(); res(ok); };
+    el.src = src; el.onload = () => end(true); el.onerror = () => end(false);
+    document.head.append(el);
+    setTimeout(() => end(false), 60000);
+  });
+}
+function imgOk(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = src; setTimeout(() => r(false), 15000); }); }
+function screen(html) {
+  document.body.innerHTML = '';
+  const d = document.createElement('div'); d.className = 'screen'; d.innerHTML = html;
+  document.body.append(d); return d;
+}
+function setup(base, failed) {
+  screen('<h2>📷 Mon album</h2>'
+    + '<p>Collez ici le <b>lien de partage</b> du dossier <b>PhotoAlbum</b>, créé dans Freebox OS. Il ressemble à :<br><span style="color:var(--mut);word-break:break-all">https://xxxx.freeboxos.fr:12345/share/AbCdEf.../</span></p>'
+    + (failed ? '<div class="warn">Impossible de lire l\'album à cette adresse. Vérifiez que la clé est bien branchée sur la Freebox, que le lien est encore valable et qu\'il pointe bien sur le dossier <b>PhotoAlbum</b>.</div>' : '')
+    + '<input id="baseIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…freeboxos.fr:…/share/…/">'
+    + '<button class="primary" id="baseGo">Ouvrir l\'album</button>'
+    + '<p style="margin-top:22px">Ensuite, pour l\'avoir comme une application :</p><ol><li>touchez le bouton <b>Partager</b> de Safari ;</li><li>choisissez <b>Sur l\'écran d\'accueil</b>.</li></ol>'
+    + '<p style="text-align:center;color:var(--mut);font-size:11px">Version ' + VERSION + '</p>');
+  const inp = $('#baseIn'); inp.value = base || '';
+  $('#baseGo').onclick = () => {
+    let u = inp.value.trim(); if (!/^https?:\/\//i.test(u)) { inp.focus(); return; }
+    u = u.replace(/index\.html?$/i, ''); if (!u.endsWith('/')) u += '/';
+    try { localStorage.setItem(BASE_KEY, u); } catch {}
+    location.hash = encodeURIComponent(u);
+    location.reload();
+  };
+}
+
+/* ---------- Chiffrement (album protégé par un code) ----------
+   Le code n'est jamais enregistré : on en tire une clé (PBKDF2 + AES-GCM) qui déchiffre l'album
+   et chaque photo. « Se souvenir » garde seulement la clé, non exportable, dans cet iPhone. */
+const b64bytes = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+async function deriveKey(code, saltB64, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64bytes(saltB64), iterations: iter, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+}
+async function decryptBytes(key, b64) {
+  const all = b64bytes(b64);
+  return new Uint8Array(await crypto.subtle.decrypt({name: 'AES-GCM', iv: all.slice(0, 12)}, key, all.slice(12)));
+}
+function kdb() {
+  return new Promise((res, rej) => { const r = indexedDB.open('album-keys', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+async function keyGet(salt) { try { const d = await kdb(); return await new Promise(r => { const q = d.transaction('k').objectStore('k').get(salt); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); } catch { return null; } }
+async function keySet(salt, key) { try { const d = await kdb(); d.transaction('k', 'readwrite').objectStore('k').put(key, salt); } catch {} }
+async function keyClear() { try { const d = await kdb(); d.transaction('k', 'readwrite').objectStore('k').clear(); } catch {} }
+async function openWithKey(enc, key) {
+  const json = new TextDecoder().decode(await decryptBytes(key, enc.data));
+  window.ALBUM = JSON.parse(json);
+}
+async function unlock(base) {
+  const enc = window.ALBUM_ENC;
+  if (!window.crypto || !crypto.subtle) { screen('<h2>🔒 Album protégé</h2><div class="warn">Ce navigateur ne sait pas déchiffrer l\'album. Ouvrez-le avec Safari, à son adresse https.</div>'); return; }
+  const saved = await keyGet(enc.salt);
+  if (saved) { try { await openWithKey(enc, saved); main(base, saved); return; } catch { await keyClear(); } }
+  const S0 = window.ALBUM_STYLE || {};
+  if (S0.accent) document.documentElement.style.setProperty('--acc', S0.accent);
+  if (S0.theme === 'clair') document.documentElement.classList.add('clair');
+  document.body.innerHTML = '';
+  const lock = document.createElement('div'); lock.id = 'lock';
+  if (S0.lockBg) lock.style.backgroundImage = 'linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.35)),url("' + base + 'look/' + S0.lockBg + '")';
+  // Vidéo d'ouverture : préparée dès maintenant, jouée quand le code est bon
+  let introV = null;
+  if (S0.intro) {
+    const box = document.createElement('div'); box.id = 'intro'; box.hidden = true;
+    introV = document.createElement('video'); introV.playsInline = true; introV.setAttribute('playsinline', ''); introV.preload = 'auto';
+    introV.src = base + 'look/' + S0.intro; introV.muted = !S0.introSound;
+    const skip = document.createElement('button'); skip.textContent = 'Passer ›';
+    box.append(introV, skip); document.body.append(box);
+  }
+  const playIntro = () => new Promise(res => {
+    if (!introV) { res(); return; }
+    const box = $('#intro'); let done = false;
+    const end = () => { if (done) return; done = true; introV.pause(); box.remove(); res(); };
+    box.hidden = false; lock.remove();
+    box.querySelector('button').onclick = end;
+    introV.onended = end; introV.onerror = end;
+    setTimeout(end, 30000);
+    try { introV.currentTime = 0; } catch {}
+    const pr = introV.play();
+    if (pr && pr.catch) pr.catch(() => { introV.muted = true; introV.play().catch(end); });
+  });
+  lock.innerHTML = '<div class="screen"><div class="lockic">🔒</div><h2>' + (enc.hint ? enc.hint.replace(/[<>&]/g, '') : 'Mon album') + '</h2>'
+    + '<p style="color:#ddd">Entrez le code pour ouvrir l\'album.</p>'
+    + '<input id="codeIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code">'
+    + '<label><input type="checkbox" id="remember" checked> Se souvenir du code sur cet iPhone</label>'
+    + '<button class="primary" id="codeGo">Ouvrir</button><div id="codeErr" class="warn" hidden></div>'
+    + '<button class="link" id="lockLink">⚙ Changer le lien de l\'album</button>'
+    + '<p style="color:#bbb;font-size:11px">Version ' + VERSION + '</p></div>';
+  document.body.prepend(lock);
+  const inp = $('#codeIn');
+  const go = async () => {
+    const code = inp.value; if (!code) { inp.focus(); return; }
+    $('#codeGo').disabled = true; $('#codeGo').textContent = 'Ouverture…'; $('#codeErr').hidden = true;
+    // L'iPhone n'accepte le son que si la vidéo démarre pendant le toucher : on l'« amorce » tout de suite
+    if (introV) { try { const pr = introV.play(); if (pr && pr.then) pr.then(() => introV.pause()).catch(() => {}); } catch {} }
+    try {
+      const key = await deriveKey(code, enc.salt, enc.iter || 250000);
+      await openWithKey(enc, key);
+      if ($('#remember').checked) await keySet(enc.salt, key);
+      await playIntro();
+      document.body.innerHTML = BODY; main(base, key);
+    } catch {
+      $('#codeErr').textContent = 'Code incorrect.'; $('#codeErr').hidden = false;
+      $('#codeGo').disabled = false; $('#codeGo').textContent = 'Ouvrir'; inp.select();
+    }
+  };
+  $('#codeGo').onclick = go;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  $('#lockLink').onclick = () => setup(base, false);
+  setTimeout(() => inp.focus(), 300);
+}
+const BODY = document.body.innerHTML;
+const albumReady = () => (window.ALBUM && Array.isArray(window.ALBUM.photos)) || window.ALBUM_ENC;
+(async function start() {
+  if (window.ALBUM_URLS) { main('', null); return; }          // aperçu dans la Photothèque
+  const v = Date.now(), base = readBase();
+  if (base) {
+    await loadScript(base + 'style.js?' + v, true);
+    await loadScript(base + 'album.js?' + v, true);
+    if (albumReady()) { window.ALBUM_ENC ? unlock(base) : main(base, null); return; }
+  }
+  // Copie de l'album à côté de la page (plan B, ou page servie avec l'album)
+  if (!window.ALBUM_STYLE) await loadScript('style.js?' + v, true);
+  await loadScript('album.js?' + v, true);
+  if (albumReady()) {
+    if (!base && window.ALBUM && window.ALBUM.photos[0]) {
+      const f = window.ALBUM.photos[0];
+      if (!(await imgOk('t/' + f.i + (f.tg ? '.gif' : '.jpg')))) { setup('', false); return; }
+    }
+    window.ALBUM_ENC ? unlock(base) : main(base, null); return;
+  }
+  setup(base, !!base);
+})();
+
+function main(BASE, KEY) {
+const A = window.ALBUM;
+const URLS = window.ALBUM_URLS || null;                       // aperçu depuis la Photothèque
+const S = Object.assign({theme: 'sombre', cols: 3, radius: 4, years: true, yearHeads: true, dim: 40, bannerH: 120, viewerBg: 'noir'}, window.ALBUM_STYLE || {});
+const L = f => URLS ? (URLS['look:' + f] || '') : BASE + 'look/' + f;
+const photos = A.photos || [], films = A.films || [];
+$('#ver').textContent = 'Version ' + VERSION + (KEY ? ' · album protégé par un code' : '');
+$('#lockBtn').hidden = !KEY;
+if (BASE && !URLS) { const ic = document.querySelector('link[rel=apple-touch-icon]'); if (ic) ic.href = BASE + 'icon.png'; }
+
+/* ---------- Images : adresse directe, ou fichier chiffré à déchiffrer ---------- */
+const cache = new Map(), bigOrder = [];
+const waiting = new Map();
+window.__albumImg = (k, id, b64) => { const w = waiting.get(k + id); if (w) { waiting.delete(k + id); w(b64); } };
+let active = 0; const queue = [];
+function slot() { return active < 6 ? (active++, Promise.resolve()) : new Promise(r => queue.push(r)).then(() => { active++; }); }
+function release() { active--; const n = queue.shift(); if (n) n(); }
+function media(k, p) {          // k : 't' (vignette) ou 'p' (grande image) — renvoie une adresse affichable
+  const gif = k === 'p' ? p.g : p.tg;
+  if (URLS) return Promise.resolve(URLS[k + p.i] || URLS['t' + p.i] || '');
+  if (!KEY) return Promise.resolve(BASE + k + '/' + p.i + (gif ? '.gif' : '.jpg'));
+  const ck = k + p.i;
+  if (cache.has(ck)) return cache.get(ck);
+  const pr = (async () => {
+    await slot();
+    try {
+      const b64 = await new Promise((res, rej) => {
+        waiting.set(ck, res);
+        loadScript(BASE + k + '/' + p.i + '.js').then(ok => { if (!ok && waiting.has(ck)) { waiting.delete(ck); rej(new Error('introuvable')); } });
+      });
+      const bytes = await decryptBytes(KEY, b64);
+      return URL.createObjectURL(new Blob([bytes], {type: gif ? 'image/gif' : 'image/jpeg'}));
+    } finally { release(); }
+  })();
+  cache.set(ck, pr);
+  pr.catch(() => cache.delete(ck));
+  if (k === 'p') {               // garder en mémoire seulement les 30 dernières grandes images
+    bigOrder.push(ck);
+    while (bigOrder.length > 30) { const old = bigOrder.shift(); const o = cache.get(old); cache.delete(old); if (o) o.then(u => URL.revokeObjectURL(u)).catch(() => {}); }
+  }
+  return pr;
+}
+
+(function applyStyle() {
+  const r = document.documentElement.style;
+  const acc = S.accent || A.accent; if (acc) r.setProperty('--acc', acc);
+  document.documentElement.classList.toggle('clair', S.theme === 'clair');
+  r.setProperty('--cols', S.cols); r.setProperty('--fcols', Math.max(1, Math.min(3, (S.cols || 3) - 1)));
+  r.setProperty('--rad', S.radius + 'px'); r.setProperty('--gap', S.radius >= 10 ? '6px' : '3px');
+  r.setProperty('--bh', S.bannerH + 'px');
+  if (S.bg) { $('#bg').style.backgroundImage = 'url("' + L(S.bg) + '")'; $('#bgdim').style.background = (S.theme === 'clair' ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + S.dim / 100 + ')'; document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent'; }
+  if (S.banner) { const h = $('header'); h.classList.add('banner'); h.style.backgroundImage = 'linear-gradient(rgba(0,0,0,0) 40%,rgba(0,0,0,.55)),url("' + L(S.banner) + '")'; }
+})();
+document.title = A.title || 'Album photos';
+
+/* ---------- État ---------- */
+const inc = new Set(), exc = new Set();
+let sortMode = 'new', minStars = 0, list = [], sec = 'photos';
+if (!URLS) try { const s = JSON.parse(localStorage.getItem('album-state') || '{}'); (s.inc || []).forEach(t => inc.add(t)); (s.exc || []).forEach(t => exc.add(t)); sortMode = s.sort || (s.old ? 'old' : 'new'); minStars = s.min || 0; sec = s.sec || 'photos'; } catch {}
+if (sec === 'films' && !films.length) sec = 'photos';
+function saveState() { if (URLS) return; try { localStorage.setItem('album-state', JSON.stringify({inc: [...inc], exc: [...exc], sort: sortMode, min: minStars, sec})); } catch {} }
+/* Notes : celles venues du Mac (dans l'album), remplacées par celles données sur cet iPhone */
+const RKEY = 'album-ratings';
+let myRatings = {};
+if (!URLS) try { myRatings = JSON.parse(localStorage.getItem(RKEY) || '{}') || {}; } catch {}
+const rating = p => (p.i in myRatings ? myRatings[p.i] : (p.r || 0));
+function setRating(p, n) { myRatings[p.i] = n; if (!URLS) try { localStorage.setItem(RKEY, JSON.stringify(myRatings)); } catch {} }
+/* Albums créés sur cet iPhone */
+const LAKEY = 'album-local-albums';
+let localAlbums = [];
+if (!URLS) try { localAlbums = JSON.parse(localStorage.getItem(LAKEY) || '[]') || []; } catch {}
+function saveLocalAlbums() { if (!URLS) try { localStorage.setItem(LAKEY, JSON.stringify(localAlbums)); } catch {} }
+
+/* Un tag « année » (ex. 2024) correspond aussi à l'année de la photo */
+const isYear = t => /^(19|20)\d\d$/.test(t);
+const has = (p, t) => (p.t || []).includes(t) || (isYear(t) && String(p.y) === t);
+const pool = () => sec === 'films' ? films : photos;
+const allTagNames = new Set([...photos, ...films].flatMap(p => p.t || []));
+for (const s of [inc, exc]) for (const t of [...s]) if (!allTagNames.has(t) && !isYear(t)) s.delete(t);
+function matches(p) {
+  if (sec !== 'films' && minStars && rating(p) < minStars) return false;
+  for (const t of inc) if (!has(p, t)) return false;
+  for (const t of exc) if (has(p, t)) return false;
+  return true;
+}
+function cycle(t) {
+  if (inc.has(t)) { inc.delete(t); exc.add(t); }
+  else if (exc.has(t)) exc.delete(t);
+  else inc.add(t);
+  saveState();
+}
+function tagCounts() {
+  const m = new Map();
+  for (const p of pool()) for (const t of p.t || []) m.set(t, (m.get(t) || 0) + 1);
+  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr', {numeric: true}));
+}
+const word = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+const fmtDur = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+
+/* ---------- Affichage ---------- */
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); e.target._load(); }
+}, {rootMargin: '600px'}) : null;
+function lazy(el, fn) { el._load = fn; if (io) io.observe(el); else fn(); }
+function sortFn() {
+  const byYear = (a, b) => ((b.y || 0) - (a.y || 0)) * (sortMode === 'old' ? -1 : 1) || (a.o || 0) - (b.o || 0);
+  return sec === 'photos' && sortMode === 'best' ? (a, b) => rating(b) - rating(a) || byYear(a, b) : byYear;
+}
+function renderActive() {
+  const act = $('#active'); act.innerHTML = '';
+  if (sec === 'albums') return;
+  if (minStars && sec === 'photos') {
+    const c = document.createElement('button'); c.className = 'chip'; c.textContent = '★ ' + minStars + (minStars < 5 ? ' et +' : '');
+    const x = document.createElement('b'); x.textContent = '✕'; c.append(x);
+    c.onclick = () => { minStars = 0; saveState(); render(); };
+    act.append(c);
+  }
+  for (const t of inc) act.append(chip(t, 'in'));
+  for (const t of exc) act.append(chip(t, 'ex'));
+}
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => {
+    b.classList.toggle('on', b.dataset.s === sec);
+    const n = b.dataset.s === 'photos' ? photos.length : b.dataset.s === 'films' ? films.length : (A.albums || []).length + localAlbums.length;
+    b.querySelector('span').textContent = {photos: 'Photos', films: 'Films', albums: 'Albums'}[b.dataset.s] + (n ? ' (' + n + ')' : '');
+  });
+  $('#tabs [data-s=films]').hidden = !films.length;
+  $('#sortBtn').hidden = $('#tagsBtn').hidden = sec === 'albums';
+  if (sec === 'photos' && sortMode === 'best') { /* ok */ } else if (sortMode === 'best' && sec !== 'photos') sortMode = 'new';
+  $('#sortBtn').textContent = {new: '↓ Récentes', old: '↑ Anciennes', best: '★ Mieux notées'}[sortMode];
+  renderActive();
+  const g = $('#grid'); g.innerHTML = '';
+  if (io) io.disconnect();
+  if (sec === 'albums') { renderAlbums(g); return; }
+  list = pool().filter(matches).sort(sortFn());
+  $('#count').textContent = list.length + ' / ' + pool().length;
+  const w = sec === 'films' ? 'film' : 'photo';
+  if (!list.length) {
+    g.innerHTML = '<div class="empty">' + (pool().length ? 'Aucun' + (sec === 'films' ? ' film' : 'e photo') + ' ne correspond.<br><br>Touchez un tag en haut pour le retirer.' : 'Aucun' + (sec === 'films' ? ' film' : 'e photo') + ' dans cet album pour l\'instant.') + '</div>';
+    return;
+  }
+  if (sec === 'films') { renderFilms(g); return; }
+  let year = null, box = null, n = 0, head = null;
+  const frag = document.createDocumentFragment();
+  list.forEach((p, i) => {
+    if (!S.yearHeads || sortMode === 'best') { if (!box) { box = document.createElement('div'); box.className = 'g flat'; frag.append(box); } }
+    else if (p.y !== year || !box) {
+      if (head) head.lastChild.textContent = word(n, w);
+      year = p.y; n = 0;
+      head = document.createElement('div'); head.className = 'yh'; head.textContent = year || 'Sans date';
+      head.append(document.createElement('span'));
+      box = document.createElement('div'); box.className = 'g';
+      frag.append(head, box);
+    }
+    n++;
+    const d = document.createElement('div'); d.className = 't'; d.dataset.k = i;
+    const im = document.createElement('img'); d.append(im);
+    if (S.years && p.y) { const y = document.createElement('span'); y.className = 'y'; y.textContent = (p.a ? '~' : '') + p.y; d.append(y); }
+    const rr = rating(p); if (rr) { const r = document.createElement('span'); r.className = 'r'; r.textContent = '★' + rr; d.append(r); }
+    if (p.g) { const gf = document.createElement('span'); gf.className = 'gif'; gf.textContent = 'GIF'; d.append(gf); }
+    box.append(d);
+    lazy(d, () => media('t', p).then(u => { im.onload = () => im.classList.add('ok'); im.src = u; }).catch(() => {}));
+  });
+  if (head) head.lastChild.textContent = word(n, w);
+  g.append(frag);
+}
+function renderFilms(g) {
+  const box = document.createElement('div'); box.className = 'fg';
+  list.forEach((f, i) => {
+    const c = document.createElement('div'); c.className = 'fc'; c.dataset.k = i;
+    const im = document.createElement('div'); im.className = 'fi';
+    if (f.d) { const d = document.createElement('span'); d.className = 'd'; d.textContent = fmtDur(f.d); im.append(d); }
+    const nm = document.createElement('div'); nm.className = 'fn'; nm.textContent = f.n.replace(/\.[^.]+$/, '');
+    const yy = document.createElement('div'); yy.className = 'fy'; yy.textContent = (f.y ? (f.a ? '~' : '') + f.y : '') + ((f.t || []).length ? ' · ' + f.t.map(t => '#' + t).join(' ') : '');
+    c.append(im, nm, yy);
+    c.onclick = () => openFilm(i);
+    box.append(c);
+    lazy(c, () => media('t', f).then(u => { im.style.backgroundImage = 'url("' + u + '")'; }).catch(() => {}));
+  });
+  g.append(box);
+}
+function albumItems(a) { const m = p => a.t.every(t => has(p, t)); return {ph: photos.filter(m), fi: films.filter(m)}; }
+function renderAlbums(g) {
+  const all = [...(A.albums || []).map(a => ({...a, mine: false})), ...localAlbums.map((a, k) => ({...a, mine: true, k}))];
+  $('#count').textContent = word(all.length, 'album');
+  const top = document.createElement('div'); top.className = 'atop';
+  top.innerHTML = '<h2>📚 Albums</h2>';
+  const nb = document.createElement('button'); nb.textContent = '＋ Créer'; nb.onclick = createAlbum;
+  top.append(nb); g.append(top);
+  if (!all.length) {
+    const e = document.createElement('div'); e.className = 'empty';
+    e.innerHTML = 'Un album regroupe les photos et les films qui ont <b>tous</b> les hashtags choisis, par exemple <b>#vacances</b> + <b>#2024</b>.<br><br>Touchez <b>＋ Créer</b>, ou définissez les albums sur le Mac (fenêtre Album iPhone).';
+    g.append(e); return;
+  }
+  const box = document.createElement('div'); box.className = 'ag';
+  for (const a of all) {
+    const {ph, fi} = albumItems(a);
+    const c = document.createElement('div'); c.className = 'ac';
+    const im = document.createElement('div'); im.className = 'ai'; im.textContent = '📚';
+    const nm = document.createElement('div'); nm.className = 'an'; nm.textContent = a.n;
+    const k = document.createElement('div'); k.className = 'ak'; k.textContent = [ph.length ? word(ph.length, 'photo') : '', fi.length ? word(fi.length, 'film') : ''].filter(Boolean).join(' · ') || 'vide pour l\'instant';
+    const tt = document.createElement('div'); tt.className = 'at'; tt.textContent = a.t.map(t => '#' + t).join(' + ');
+    c.append(im, nm, k, tt);
+    if (a.mine) {
+      const del = document.createElement('button'); del.className = 'adel'; del.textContent = '✕'; del.title = 'Supprimer cet album';
+      del.onclick = ev => { ev.stopPropagation(); if (confirm('Supprimer l\'album « ' + a.n + ' » ? (Les photos ne sont pas supprimées.)')) { localAlbums.splice(a.k, 1); saveLocalAlbums(); render(); } };
+      c.append(del);
+    }
+    c.onclick = () => { inc.clear(); exc.clear(); a.t.forEach(t => inc.add(t)); minStars = 0; sec = ph.length || !fi.length ? 'photos' : 'films'; saveState(); render(); scrollTo(0, 0); };
+    const cover = [...ph].sort(sortFn())[0] || fi[0];
+    if (cover) lazy(c, () => media('t', cover).then(u => { im.textContent = ''; im.style.backgroundImage = 'url("' + u + '")'; }).catch(() => {}));
+    box.append(c);
+  }
+  g.append(box);
+}
+function createAlbum() {
+  if (!inc.size) { alert('Choisissez d\'abord les hashtags de l\'album : onglet Photos, puis 🏷 Tags (par exemple vacances et 2024). Revenez ensuite ici, ou touchez « Enregistrer ces tags comme album ».'); sec = 'photos'; saveState(); render(); openSheet(); return; }
+  const name = prompt('Nom de l\'album (' + [...inc].map(t => '#' + t).join(' + ') + ') :', [...inc].join(' '));
+  if (!name || !name.trim()) return;
+  localAlbums.push({n: name.trim(), t: [...inc]}); saveLocalAlbums();
+  sec = 'albums'; saveState(); render();
+}
+function chip(t, kind) {
+  const c = document.createElement('button'); c.className = 'chip' + (kind === 'ex' ? ' ex' : kind === 'neutral' ? ' neutral' : '');
+  c.textContent = '#' + t;
+  if (kind !== 'neutral') { const x = document.createElement('b'); x.textContent = '✕'; c.append(x); }
+  c.onclick = () => { inc.delete(t); exc.delete(t); saveState(); render(); };
+  return c;
+}
+$('#grid').addEventListener('click', e => { const t = e.target.closest('.t'); if (t) openViewer(+t.dataset.k); });
+$('#sortBtn').onclick = () => { sortMode = sec === 'photos' ? {new: 'old', old: 'best', best: 'new'}[sortMode] : (sortMode === 'new' ? 'old' : 'new'); saveState(); render(); scrollTo(0, 0); };
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { sec = b.dataset.s; saveState(); render(); scrollTo(0, 0); });
+
+/* ---------- Panneau des tags ---------- */
+function renderSheet() {
+  $('#rateBox').hidden = sec !== 'photos';
+  const rb = $('#rated'); rb.innerHTML = '';
+  [[0, 'Toutes'], [1, '★ 1 et +'], [2, '★ 2 et +'], [3, '★ 3 et +'], [4, '★ 4 et +'], [5, '★ 5']].forEach(([n, l]) => {
+    const c = document.createElement('button'); c.className = 'chip' + (minStars === n ? '' : ' neutral'); c.textContent = l;
+    c.onclick = () => { minStars = n; saveState(); renderSheet(); };
+    rb.append(c);
+  });
+  const nr = Object.values(myRatings).filter(x => x).length;
+  $('#sendRatings').hidden = $('#sendHint').hidden = !!URLS || !Object.keys(myRatings).length;
+  $('#sendRatings').textContent = '📤 Envoyer mes notes au Mac (' + nr + ' photo' + (nr > 1 ? 's' : '') + ' notée' + (nr > 1 ? 's' : '') + ')';
+  $('#saveAlbum').hidden = !inc.size;
+  const q = lc($('#tsearch').value.trim());
+  const shown = tagCounts().filter(([t]) => !q || lc(t).includes(q));
+  const top = shown.slice(0, 50), rest = shown.slice(50);
+  const g = $('#tgrid'); g.innerHTML = '';
+  const w = sec === 'films' ? 'film' : 'photo';
+  for (const [t, n] of top) {
+    const c = document.createElement('div'); c.className = 'tc' + (inc.has(t) ? ' in' : exc.has(t) ? ' ex' : '');
+    const im = document.createElement('div'); im.className = 'ti'; im.textContent = '#';
+    const covId = A.covers && A.covers[t];
+    const cov = (covId && pool().find(p => p.i === covId)) || pool().find(p => has(p, t));
+    if (cov) media('t', cov).then(u => { im.textContent = ''; im.style.backgroundImage = 'url("' + u + '")'; }).catch(() => {});
+    const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = '#' + t;
+    const k = document.createElement('div'); k.className = 'tk'; k.textContent = word(n, w);
+    c.append(im, nm, k);
+    c.onclick = () => { cycle(t); renderSheet(); };
+    g.append(c);
+  }
+  const o = $('#tothers'); o.innerHTML = '';
+  for (const [t, n] of rest) {
+    const c = document.createElement('button'); c.className = 'chip ' + (inc.has(t) ? '' : exc.has(t) ? 'ex' : 'neutral');
+    c.textContent = '#' + t + ' (' + n + ')';
+    c.onclick = () => { cycle(t); renderSheet(); };
+    o.append(c);
+  }
+  if (!shown.length) o.innerHTML = '<p class="hint">Aucun tag ne correspond.</p>';
+  const n = pool().filter(matches).length;
+  $('#seeBtn').textContent = 'Voir ' + word(n, w);
+}
+function openSheet() { $('#sheet').hidden = false; $('#sheetbar').hidden = false; $('#tsearch').value = ''; renderSheet(); $('#sheet').scrollTop = 0; document.body.style.overflow = 'hidden'; }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetbar').hidden = true; document.body.style.overflow = ''; render(); scrollTo(0, 0); }
+$('#tagsBtn').onclick = openSheet;
+$('#seeBtn').onclick = closeSheet;
+$('#clearBtn').onclick = () => { inc.clear(); exc.clear(); minStars = 0; saveState(); renderSheet(); };
+$('#saveAlbum').onclick = () => { closeSheet(); createAlbum(); };
+$('#sendRatings').onclick = async () => {
+  const data = JSON.stringify({type: 'notes-album', album: A.title || '', date: new Date().toISOString(), ratings: myRatings});
+  const name = 'notes-album.json';
+  const file = new File([data], name, {type: 'application/json'});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: 'Notes de l\'album'}); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+};
+$('#tsearch').addEventListener('input', renderSheet);
+$('#lockBtn').onclick = async () => { await keyClear(); location.reload(); };
+$('#linkBtn').onclick = () => { closeSheet(); setup(BASE, false); };
+
+/* ---------- Visionneuse : glisser, pincer pour zoomer, toucher pour masquer les infos ---------- */
+const V = $('#viewer'), img = $('#vimg');
+let vi = -1, scale = 1, tx = 0, ty = 0, dx = 0, showTok = 0;
+function apply(anim) {
+  img.style.transition = anim ? 'transform .22s ease-out' : 'none';
+  img.style.transform = 'translate(calc(-50% + ' + (tx + dx) + 'px), calc(-50% + ' + ty + 'px)) scale(' + scale + ')';
+}
+function resetZoom() { scale = 1; tx = 0; ty = 0; dx = 0; apply(false); }
+function openViewer(i) { vi = i; V.hidden = false; V.classList.remove('bare'); document.body.style.overflow = 'hidden'; show(); if (!URLS) try { history.pushState({v: 1}, ''); } catch {} }
+function closeViewer(fromHistory) {
+  if (V.hidden) return;
+  V.hidden = true; img.removeAttribute('src'); document.body.style.overflow = '';
+  const keep = list[vi]; render();
+  const k2 = keep ? list.indexOf(keep) : -1;
+  const t = document.querySelector('.t[data-k="' + (k2 >= 0 ? k2 : vi) + '"]'); if (t) t.scrollIntoView({block: 'center'});
+  if (!URLS && !fromHistory && history.state && history.state.v) history.back();
+}
+window.addEventListener('popstate', () => { closeViewer(true); closeFilm(true); });
+function show() {
+  const p = list[vi]; if (!p) return;
+  const tok = ++showTok;
+  resetZoom();
+  img.removeAttribute('src');
+  media('t', p).then(u => {                              // la miniature s'affiche tout de suite…
+    if (tok !== showTok) return;
+    if (!img.dataset.big) img.src = u;
+    $('#vbg').style.backgroundImage = S.viewerBg === 'flou' ? 'url("' + u + '")' : '';
+  }).catch(() => {});
+  img.dataset.big = '';
+  media('p', p).then(u => {                              // …puis la grande version (un GIF reste animé)
+    if (tok !== showTok) return;
+    const big = new Image();
+    big.onload = () => { if (tok === showTok) { img.src = u; img.dataset.big = '1'; } };
+    big.src = u;
+  }).catch(() => {});
+  [vi + 1, vi - 1].forEach(k => { if (list[k]) media('p', list[k]).then(u => { if (!KEY) new Image().src = u; }).catch(() => {}); });
+  $('#vpos').textContent = (vi + 1) + ' / ' + list.length;
+  $('#vname').textContent = (p.y ? (p.a ? '~' : '') + p.y + ' · ' : '') + p.n;
+  renderStars(p);
+  tagChips($('#vtags'), p, () => closeViewer());
+  $('#vprev').style.visibility = vi > 0 ? '' : 'hidden';
+  $('#vnext').style.visibility = vi < list.length - 1 ? '' : 'hidden';
+}
+function tagChips(box, p, close) {
+  box.innerHTML = '';
+  for (const t of p.t || []) {
+    const c = document.createElement('button'); c.className = 'chip neutral'; c.textContent = '#' + t;
+    c.onclick = ev => { ev.stopPropagation(); inc.clear(); exc.clear(); inc.add(t); saveState(); close(); render(); scrollTo(0, 0); };
+    box.append(c);
+  }
+}
+function renderStars(p) {
+  const box = $('#vstars'); box.innerHTML = '';
+  const r = rating(p);
+  for (let n = 1; n <= 5; n++) {
+    const b = document.createElement('button'); b.textContent = n <= r ? '★' : '☆'; if (n > r) b.className = 'off';
+    b.setAttribute('aria-label', n + ' étoile' + (n > 1 ? 's' : ''));
+    b.onclick = ev => { ev.stopPropagation(); setRating(p, rating(p) === n ? 0 : n); renderStars(p); };
+    box.append(b);
+  }
+}
+function go(d) { const k = vi + d; if (k < 0 || k >= list.length) { dx = 0; apply(true); return; } vi = k; show(); }
+$('#vclose').onclick = e => { e.stopPropagation(); closeViewer(); };
+$('#vprev').onclick = e => { e.stopPropagation(); go(-1); };
+$('#vnext').onclick = e => { e.stopPropagation(); go(1); };
+document.addEventListener('keydown', e => {
+  if (!V.hidden) { if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'Escape') closeViewer(); }
+  else if (!$('#fplayer').hidden && e.key === 'Escape') closeFilm();
+});
+let pts = new Map(), start = null, pinch = null, lastTap = 0, moved = false, tapTimer = null;
+V.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  V.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  moved = false;
+  if (pts.size === 1) start = {x: e.clientX, y: e.clientY, tx, ty, t: Date.now()};
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), s: scale}; }
+});
+V.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (pts.size === 2 && pinch) {
+    const [a, b] = [...pts.values()];
+    scale = Math.min(5, Math.max(1, pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
+    moved = true; apply(false); return;
+  }
+  if (pts.size === 1 && start) {
+    const mx = e.clientX - start.x, my = e.clientY - start.y;
+    if (Math.abs(mx) > 6 || Math.abs(my) > 6) moved = true;
+    if (scale > 1) { tx = start.tx + mx; ty = start.ty + my; apply(false); }
+    else { dx = mx; ty = Math.max(0, my) * 0.6; apply(false); }
+  }
+});
+function up(e) {
+  if (!pts.has(e.pointerId)) return;
+  pts.delete(e.pointerId);
+  if (pts.size === 1) { const [r] = [...pts.values()]; start = {x: r.x, y: r.y, tx, ty, t: Date.now()}; pinch = null; return; }
+  if (pts.size > 0) return;
+  pinch = null;
+  if (!start) return;
+  const mx = e.clientX - start.x, my = e.clientY - start.y;
+  if (scale <= 1.02) {
+    scale = 1;
+    if (my > 110 && Math.abs(my) > Math.abs(mx)) { closeViewer(); return; }
+    if (Math.abs(mx) > 60 && Math.abs(mx) > Math.abs(my)) { dx = 0; ty = 0; go(mx < 0 ? 1 : -1); return; }
+    dx = 0; ty = 0; tx = 0; apply(true);
+  }
+  if (!moved) {
+    const now = Date.now();
+    if (now - lastTap < 300) { scale = scale > 1 ? 1 : 2.5; tx = 0; ty = 0; apply(true); lastTap = 0; clearTimeout(tapTimer); }
+    else { lastTap = now; tapTimer = setTimeout(() => V.classList.toggle('bare'), 300); }
+  }
+  start = null;
+}
+V.addEventListener('pointerup', up);
+V.addEventListener('pointercancel', up);
+V.addEventListener('wheel', e => { e.preventDefault(); }, {passive: false});
+
+/* ---------- Lecteur de films ---------- */
+const FP = $('#fplayer'), fvid = $('#fvid');
+let fi = -1;
+function openFilm(i) { fi = i; FP.hidden = false; document.body.style.overflow = 'hidden'; playFilm(); if (!URLS) try { history.pushState({f: 1}, ''); } catch {} }
+function playFilm() {
+  const f = list[fi]; if (!f) return;
+  $('#ferr').hidden = true;
+  $('#ftitle').textContent = f.n.replace(/\.[^.]+$/, '');
+  $('#fname').textContent = (f.y ? (f.a ? '~' : '') + f.y + ' · ' : '') + (f.d ? fmtDur(f.d) + ' · ' : '') + f.n;
+  tagChips($('#ftags'), f, () => closeFilm());
+  $('#fprev').disabled = fi <= 0; $('#fnext').disabled = fi >= list.length - 1;
+  const src = URLS ? (URLS['v' + f.i] || '') : BASE + 'v/' + f.i + '.' + (f.x || 'mp4');
+  if (!src) { fvid.removeAttribute('src'); $('#ferr').textContent = 'Aperçu : le film sera lisible sur l\'iPhone après l\'export.'; $('#ferr').hidden = false; return; }
+  media('t', f).then(u => { fvid.poster = u; }).catch(() => {});
+  fvid.src = src;
+  const pr = fvid.play(); if (pr && pr.catch) pr.catch(() => {});
+}
+fvid.addEventListener('error', () => { if (FP.hidden || !fvid.getAttribute('src')) return; $('#ferr').textContent = 'Impossible de lire ce film (clé débranchée, lien expiré, ou format non pris en charge par l\'iPhone).'; $('#ferr').hidden = false; });
+function closeFilm(fromHistory) {
+  if (FP.hidden) return;
+  FP.hidden = true; fvid.pause(); fvid.removeAttribute('src'); fvid.load(); document.body.style.overflow = '';
+  if (!URLS && !fromHistory && history.state && history.state.f) history.back();
+}
+$('#fclose').onclick = () => closeFilm();
+$('#fprev').onclick = () => { if (fi > 0) { fi--; playFilm(); } };
+$('#fnext').onclick = () => { if (fi < list.length - 1) { fi++; playFilm(); } };
+fvid.addEventListener('ended', () => { if (fi < list.length - 1) { fi++; playFilm(); } });
+
+/* ---------- Bande noire au-dessus du bandeau : moitié de la hauteur du bandeau ---------- */
+const hrow = document.querySelector('header .hrow');
+const fitBand = () => document.documentElement.style.setProperty('--band', Math.round((hrow.offsetHeight + 16) / 2) + 'px');
+if ('ResizeObserver' in window) new ResizeObserver(fitBand).observe(hrow);
+fitBand();
+render();
+}
+</script>
+</body>
+</html>
