@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Caméras</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.dropboxapi.com https://content.dropboxapi.com; media-src https://*.dropboxusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Caméras">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="cameras-icone.png">
+<link rel="icon" href="cameras-icone.png">
+<style>
+:root{color-scheme:light dark;--fond:light-dark(#fff,#121413);--encre:light-dark(#141816,#f1f4f2);--doux:light-dark(#5c6662,#a3aea9);--trait:light-dark(#e1e6e3,#2a302d);--champ:light-dark(#eff3f1,#1e2321);
+--jardin:light-dark(#1f7a45,#57c783);--salon:light-dark(#c2410c,#ff9561);--alerte:light-dark(#a61b1b,#ff9a9a)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--fond);color:var(--encre);font:17px/1.45 -apple-system,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;min-height:44px;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--salon);outline-offset:2px}
+[hidden]{display:none!important}
+main{max-width:640px;margin:auto;padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 32px) max(16px,env(safe-area-inset-left))}
+h1{font-size:34px;line-height:1.1;margin:0;letter-spacing:-.02em}
+.principal{background:var(--encre);color:var(--fond);border-radius:12px;padding:12px 18px;font-weight:600;width:100%;display:block;text-align:center;text-decoration:none}
+.erreur{color:var(--alerte)}
+
+#connexion ol{padding-left:22px}#connexion li{margin:0 0 22px}
+#connexion input{width:100%;min-height:48px;border:1px solid var(--doux);border-radius:12px;background:var(--champ);padding:10px 14px;margin:8px 0}
+
+.tete{display:flex;justify-content:space-between;align-items:center}
+.tete button{padding:0 4px;color:var(--doux)}
+#etat{margin:4px 0 18px;color:var(--doux);font-size:15px}#etat.erreur{color:var(--alerte)}
+#frise{display:block;width:100%;height:92px;margin-bottom:14px}
+#frise text{font-size:13px;fill:var(--doux)}
+.filtres{display:flex;background:var(--champ);border-radius:12px;padding:3px}
+.filtres button{flex:1;border-radius:10px;font-weight:600;font-size:15px}
+.filtres [aria-pressed=true]{background:var(--fond);box-shadow:0 1px 3px #0003}
+h2{font-size:20px;margin:26px 0 4px}
+#videos ul{list-style:none;margin:0;padding:0}
+.video{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;border-bottom:1px solid var(--trait);text-align:left}
+.video i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.video.vue i{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+.video b{font-variant-numeric:tabular-nums;font-size:19px}.video.vue b{font-weight:400}
+.video span{flex:1}.video small{color:var(--doux);font-size:14px}
+.Jardin{--c:var(--jardin)}.Salon{--c:var(--salon)}
+
+#lecteur{position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;z-index:5;color-scheme:dark}
+.haut{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 6px) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left))}
+.haut div{text-align:center;line-height:1.25}.haut div small{display:block;color:#bbb;font-size:14px}
+.haut>*{flex:none}.haut div{flex:1}.haut button,#rang{width:64px;font-size:16px}.haut button{text-align:left}#rang{text-align:right;color:#bbb;font-size:14px}
+#piste{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+#piste::-webkit-scrollbar{display:none}
+.vue-video{flex:none;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;position:relative}
+.vue-video>*{grid-area:1/1}
+.vue-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.vue-video p{color:#ccc;margin:0;padding:20px;text-align:center;pointer-events:none;z-index:1}
+.bas{padding:4px max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 10px) max(16px,env(safe-area-inset-left))}
+.temps{display:flex;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.temps input{flex:1;height:44px;accent-color:#fff;margin:0}
+.boutons{display:flex;justify-content:space-between;gap:6px}
+.boutons button{flex:1 1 auto;padding:0 8px;white-space:nowrap;font-size:14px;border-radius:10px;background:#222}
+.boutons [aria-pressed=true]{background:#fff;color:#000}
+@media(orientation:landscape) and (max-height:500px){.bas{display:flex;gap:14px}.temps{flex:1}.boutons{flex:1}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<main id="connexion" hidden>
+  <h1>Caméras</h1>
+  <p>Reliez cette page à votre Dropbox. C'est à faire une seule fois sur ce téléphone.</p>
+  <p id="cx-erreur" class="erreur" role="alert" hidden></p>
+  <ol>
+    <li><label for="cle">Collez la clé de l'app Dropbox (<b>App key</b>)</label>
+      <input id="cle" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></li>
+    <li>Autorisez l'accès, puis copiez le code affiché par Dropbox
+      <a id="autoriser" class="principal" style="margin-top:8px" target="_blank" rel="noopener">Ouvrir Dropbox</a></li>
+    <li><label for="code">Revenez ici et collez le code</label>
+      <input id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button id="valider" class="principal">Se connecter</button></li>
+  </ol>
+</main>
+
+<main id="liste" hidden>
+  <div class="tete"><h1>Caméras</h1><button id="rafraichir">Actualiser</button></div>
+  <p id="etat" role="status">Chargement…</p>
+  <svg id="frise" role="img" aria-label="Détections des dernières 48 heures"></svg>
+  <div class="filtres" id="filtres">
+    <button data-f="" aria-pressed="true">Toutes</button><button data-f="Salon" aria-pressed="false">Salon</button><button data-f="Jardin" aria-pressed="false">Jardin</button>
+  </div>
+  <div id="videos"></div>
+  <p style="text-align:center;margin-top:32px"><button id="deconnecter" style="color:var(--doux);font-size:15px">Déconnecter ce téléphone</button></p>
+</main>
+
+<section id="lecteur" aria-label="Lecteur" hidden>
+  <div class="haut"><button id="fermer">Fermer</button><div><b id="titre"></b><small id="sous-titre"></small></div><span id="rang"></span></div>
+  <div id="piste"></div>
+  <div class="bas">
+    <div class="temps"><span id="t1">0:00</span><input id="barre" type="range" min="0" max="1000" value="0" aria-label="Position dans la vidéo"><span id="t2">0:00</span></div>
+    <div class="boutons"><button id="lire">Pause</button><button id="son" aria-pressed="false">Son</button><button id="vite" aria-pressed="false">× 2</button><button id="suite" aria-pressed="false">Enchaîner</button><button id="plein" aria-label="Plein écran">Agrandir</button></div>
+  </div>
+</section>
+
+<script>
+{
+const DOSSIER = '/reolink/Derniers jours', CAMERAS = ['Salon', 'Jardin'];
+const $ = id => document.getElementById(id);
+const mem = {
+  lire(k){ try { return localStorage.getItem('cameras.' + k) } catch { return null } },
+  mettre(k, v){ try { v == null ? localStorage.removeItem('cameras.' + k) : localStorage.setItem('cameras.' + k, v) } catch {} }
+};
+let toutes = [], file = [], filtre = '', vues = new Set(JSON.parse(mem.lire('vues') || '[]'));
+let index = -1, son = false, vite = false, suite = mem.lire('suite') === '1', glisse = false;
+
+/* ---------- Connexion Dropbox (PKCE, lecture seule) ---------- */
+let jeton = null, expire = 0;
+const b64 = o => btoa(String.fromCharCode(...o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function preparerLien(){
+  const cle = $('cle').value.trim();
+  const ok = /^[a-z0-9]{8,30}$/i.test(cle);
+  $('autoriser').style.opacity = ok ? 1 : .35;
+  if (!ok) { $('autoriser').removeAttribute('href'); return }
+  mem.mettre('cle', cle);
+  // garde le meme secret si la page se recharge entre Dropbox et ici
+  let v = mem.lire('verif');
+  if (!v) { v = b64(crypto.getRandomValues(new Uint8Array(48))); mem.mettre('verif', v) }
+  const h = b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))));
+  $('autoriser').href = 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({
+    client_id: cle, response_type: 'code', token_access_type: 'offline', code_challenge: h, code_challenge_method: 'S256', scope: 'files.metadata.read files.content.read' });
+}
+async function demanderJeton(params){
+  const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', body: new URLSearchParams({ client_id: mem.lire('cle'), ...params }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error_description || 'Connexion refusée'), { refus: r.status === 400 || r.status === 401 });
+  jeton = d.access_token; expire = Date.now() + (d.expires_in - 300) * 1000;
+  if (d.refresh_token) mem.mettre('refresh', d.refresh_token);
+}
+async function acces(){
+  if (!jeton || Date.now() > expire) {
+    try { await demanderJeton({ grant_type: 'refresh_token', refresh_token: mem.lire('refresh') }) }
+    catch (e) { if (e.refus) { deconnecter(); erreurConnexion("L'accès à Dropbox a expiré ou a été retiré. Reconnectez ce téléphone.") } throw e }
+  }
+  return jeton;
+}
+async function dropbox(chemin, corps){
+  const r = await fetch('https://api.dropboxapi.com/2/' + chemin, { method: 'POST',
+    headers: { Authorization: 'Bearer ' + await acces(), 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  if (r.ok) return r.json();
+  const t = await r.text();
+  if (t.includes('missing_scope')) { deconnecter(); erreurConnexion("L'app Dropbox n'a pas les deux autorisations de lecture. Cochez-les dans son onglet Permissions, puis reconnectez-vous."); throw new Error('Autorisations manquantes') }
+  if (r.status === 401) jeton = null;
+  if (t.includes('not_found')) throw new Error("Dossier ou vidéo introuvable dans ce compte Dropbox.");
+  throw new Error('Dropbox ne répond pas correctement (' + r.status + ').');
+}
+function erreurConnexion(m){ $('cx-erreur').textContent = m; $('cx-erreur').hidden = !m }
+function deconnecter(){
+  fermer(); mem.mettre('refresh', null); mem.mettre('verif', null); jeton = null; toutes = [];
+  $('liste').hidden = true; $('connexion').hidden = false; $('code').value = ''; $('cle').value = mem.lire('cle') || ''; preparerLien();
+}
+
+/* ---------- Liste ---------- */
+const jourCle = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+function nomJour(d){
+  const a = new Date(), h = new Date(); h.setDate(h.getDate() - 1);
+  if (jourCle(d) === jourCle(a)) return "Aujourd'hui";
+  if (jourCle(d) === jourCle(h)) return 'Hier';
+  const s = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return s[0].toUpperCase() + s.slice(1);
+}
+const heure = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const deCam = c => c === 'Jardin' || c === 'Salon' ? c : '';
+
+async function charger(){
+  $('rafraichir').disabled = true;
+  try {
+    let r = await dropbox('files/list_folder', { path: DOSSIER, recursive: true, limit: 2000 }), e = r.entries;
+    while (r.has_more) { r = await dropbox('files/list_folder/continue', { cursor: r.cursor }); e = e.concat(r.entries) }
+    toutes = e.filter(x => x['.tag'] === 'file').map(x => {
+      const m = x.name.match(/_(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)\.mp4$/i); if (!m) return null;
+      const cam = CAMERAS.find(c => x.path_display.includes('/' + c + '/')); if (!cam) return null;
+      return { id: x.id, nom: x.name, cam, taille: x.size, date: new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) };
+    }).filter(Boolean).sort((a, b) => b.date - a.date);
+    afficher(); lireEtat();
+  } catch (e) { if (!$('liste').hidden) { $('etat').className = 'erreur'; $('etat').textContent = e instanceof TypeError ? 'Pas de connexion Internet, ou Dropbox injoignable.' : e.message } }
+  $('rafraichir').disabled = false;
+}
+async function lireEtat(){
+  // ETAT.txt est ecrit par le Mac toutes les 15 minutes
+  try {
+    const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST',
+      headers: { Authorization: 'Bearer ' + await acces(), 'Dropbox-API-Arg': JSON.stringify({ path: DOSSIER + '/ETAT.txt' }) } });
+    if (!r.ok) throw 0;
+    const t = await r.text(), m = t.match(/(\d\d)\/(\d\d)\/(\d{4}) a (\d\d):(\d\d)/); if (!m) throw 0;
+    const d = new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5]), min = (Date.now() - d) / 6e4;
+    const pb = [...t.matchAll(/^- (.+)$/gm)].map(x => x[1]);
+    $('etat').className = min > 45 || pb.length ? 'erreur' : '';
+    $('etat').textContent = min > 45 ? 'Le Mac n’a rien envoyé depuis ' + nomJour(d).toLowerCase() + ' à ' + heure(d) + '. Il est peut-être en veille.'
+      : pb.length ? 'À vérifier sur le Mac : ' + pb.join(', ') : 'Tout fonctionne. Mac vérifié à ' + heure(d) + '.';
+  } catch { $('etat').className = ''; $('etat').textContent = 'État du Mac indisponible.' }
+}
+function afficher(){
+  file = toutes.filter(v => !filtre || v.cam === filtre);
+  const boite = $('videos'); boite.textContent = '';
+  if (!file.length) { const p = document.createElement('p'); p.textContent = 'Aucune vidéo sur les dernières 48 heures.'; boite.append(p) }
+  let jour = '', ul;
+  file.forEach((v, i) => {
+    if (jourCle(v.date) !== jour) {
+      jour = jourCle(v.date);
+      const h = document.createElement('h2'); h.textContent = nomJour(v.date); ul = document.createElement('ul'); boite.append(h, ul);
+    }
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.className = 'video ' + deCam(v.cam) + (vues.has(v.nom) ? ' vue' : ''); b.dataset.i = i;
+    const pt = document.createElement('i'), t = document.createElement('b'), c = document.createElement('span'), s = document.createElement('small');
+    t.textContent = heure(v.date); c.textContent = v.cam; s.textContent = (v.taille / 1e6).toFixed(0) + ' Mo';
+    b.append(pt, t, c, s); li.append(b); ul.append(li);
+  });
+  dessinerFrise();
+}
+function dessinerFrise(){
+  const svg = $('frise'), L = svg.clientWidth; if (!L) return;
+  const fin = Date.now(), debut = fin - 48 * 36e5, g = 58, x = t => g + (t - debut) / (fin - debut) * (L - g - 2);
+  let h = '';
+  CAMERAS.forEach((c, i) => {
+    const y = 6 + i * 32;
+    h += `<text x="0" y="${y + 17}">${c}</text><rect x="${g}" y="${y}" width="${L - g}" height="25" rx="4" style="fill:var(--champ)"/>`;
+    for (const v of toutes) if (v.cam === c && +v.date > debut && +v.date <= fin) h += `<rect x="${x(+v.date).toFixed(1)}" y="${y}" width="2" height="25" style="fill:var(--${c.toLowerCase()})"/>`;
+  });
+  [['il y a 48 h', g, 'start'], ['24 h', (g + L) / 2, 'middle'], ['maintenant', L, 'end']].forEach(([t, px, a]) => h += `<text x="${px}" y="86" text-anchor="${a}">${t}</text>`);
+  svg.innerHTML = h;
+}
+
+/* ---------- Lecteur : un defilement horizontal, une video par ecran ---------- */
+const piste = $('piste');
+const videoDe = i => piste.children[i]?.querySelector('video');
+const courante = () => videoDe(index);
+const mmss = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
+
+async function lien(v, neuf){ // lien temporaire Dropbox, valable 4 heures
+  if (!neuf && v.lien && Date.now() - v.quand < 3 * 36e5) return v.lien;
+  v.lien = (await dropbox('files/get_temporary_link', { path: v.id })).link; v.quand = Date.now(); return v.lien;
+}
+function message(i, t){ const p = piste.children[i]?.querySelector('p'); if (p) { p.textContent = t; p.hidden = !t } }
+
+async function garnir(i){
+  const boite = piste.children[i], v = file[i]; if (!boite || boite.querySelector('video')) return;
+  const el = document.createElement('video');
+  el.playsInline = true; el.setAttribute('playsinline', ''); el.muted = !son; el.preload = i === index ? 'auto' : 'metadata';
+  boite.prepend(el); message(i, 'Chargement…');
+  let essais = 0;
+  el.addEventListener('loadeddata', () => message(i, ''));
+  el.addEventListener('playing', () => message(i, ''));
+  el.addEventListener('waiting', () => { if (i === index) message(i, 'Chargement…') });
+  el.addEventListener('timeupdate', () => { if (i === index) progression() });
+  for (const n of ['play', 'pause', 'durationchange']) el.addEventListener(n, () => { if (i === index) progression() });
+  el.addEventListener('ended', () => { if (i === index && suite && i + 1 < file.length) aller(i + 1) });
+  el.addEventListener('error', async () => {
+    if (!el.isConnected || !el.getAttribute('src')) return;
+    if (essais++) return message(i, 'Cette vidéo ne peut pas être lue ici.');
+    try { el.src = await lien(v, true); if (i === index) jouer() } catch (e) { message(i, e.message) }
+  });
+  try { const u = await lien(v); if (el.isConnected) { el.src = u; if (i === index) jouer() } }
+  catch (e) { message(i, e instanceof TypeError ? 'Pas de connexion Internet.' : e.message) }
+}
+function vider(i){
+  const el = videoDe(i); if (!el) return;
+  el.pause(); el.remove(); el.removeAttribute('src'); el.load();   // libere la memoire de l'iPhone
+}
+async function jouer(){
+  const el = courante(); if (!el || !el.getAttribute('src')) return;
+  el.muted = !son; el.playbackRate = vite ? 2 : 1;
+  try { await el.play() }
+  catch (e) { if (e.name === 'NotAllowedError' && !el.muted) { el.muted = true; son = false; boutons(); el.play().catch(() => {}) } }
+}
+function montrer(i){
+  if (i === index || !file[i]) return;
+  index = i; const v = file[i];
+  [...piste.children].forEach((_, k) => { if (Math.abs(k - i) > 1) vider(k); else if (k !== i) videoDe(k)?.pause() });
+  $('titre').textContent = v.cam + ' · ' + heure(v.date); $('sous-titre').textContent = nomJour(v.date); $('rang').textContent = (i + 1) + ' / ' + file.length;
+  vues.add(v.nom); mem.mettre('vues', JSON.stringify([...vues].slice(-800)));
+  $('videos').querySelector(`[data-i="${i}"]`)?.classList.add('vue');
+  progression();
+  if (videoDe(i)) { videoDe(i).currentTime = 0; jouer() } else garnir(i);
+  garnir(i + 1); garnir(i - 1);
+}
+function aller(i, direct){ piste.scrollTo({ left: i * piste.clientWidth, behavior: direct ? 'instant' : 'smooth' }) }
+function ouvrir(i){
+  $('lecteur').hidden = false; document.body.style.overflow = 'hidden';
+  piste.textContent = '';
+  file.forEach(() => { const d = document.createElement('div'), p = document.createElement('p'); d.className = 'vue-video'; p.hidden = true; d.append(p); piste.append(d) });
+  index = -1; aller(i, true); montrer(i); boutons();
+}
+function fermer(){
+  if ($('lecteur').hidden) return;
+  [...piste.children].forEach((_, k) => vider(k)); piste.textContent = ''; index = -1;
+  $('lecteur').hidden = true; document.body.style.overflow = '';
+}
+function progression(){
+  const el = courante(), d = el?.duration || 0, t = el?.currentTime || 0;
+  if (!glisse) $('barre').value = d ? t / d * 1000 : 0;
+  $('t1').textContent = mmss(t); $('t2').textContent = mmss(d); $('lire').textContent = el && !el.paused ? 'Pause' : 'Lecture';
+}
+function boutons(){ $('son').setAttribute('aria-pressed', son); $('vite').setAttribute('aria-pressed', vite); $('suite').setAttribute('aria-pressed', suite) }
+function basculer(){ const el = courante(); if (el) el.paused ? jouer() : el.pause() }
+
+let attente;
+piste.addEventListener('scroll', () => { clearTimeout(attente); attente = setTimeout(() => { if (piste.clientWidth) montrer(Math.round(piste.scrollLeft / piste.clientWidth)) }, 90) });
+piste.addEventListener('click', basculer);
+const taille = new ResizeObserver(() => { if (index >= 0) { clearTimeout(attente); aller(index, true) } dessinerFrise() });
+taille.observe(piste); taille.observe($('frise'));
+
+$('videos').addEventListener('click', e => { const b = e.target.closest('.video'); if (b) ouvrir(+b.dataset.i) });
+$('fermer').onclick = fermer; $('lire').onclick = basculer;
+$('son').onclick = () => { son = !son; const el = courante(); if (el) el.muted = !son; boutons() };
+$('vite').onclick = () => { vite = !vite; const el = courante(); if (el) el.playbackRate = vite ? 2 : 1; boutons() };
+$('suite').onclick = () => { suite = !suite; mem.mettre('suite', suite ? '1' : '0'); boutons() };
+$('plein').onclick = () => { const el = courante(); if (el) (el.webkitEnterFullscreen || el.requestFullscreen)?.call(el) };
+$('barre').addEventListener('input', () => { glisse = true; const el = courante(); if (el?.duration) el.currentTime = $('barre').value / 1000 * el.duration });
+$('barre').addEventListener('change', () => { glisse = false });
+addEventListener('keydown', e => {
+  if ($('lecteur').hidden || e.target.id === 'barre') return;
+  if (e.key === 'ArrowRight') aller(index + 1); else if (e.key === 'ArrowLeft') aller(index - 1); else if (e.key === 'Escape') fermer(); else return;
+  e.preventDefault();
+});
+$('filtres').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filtre = b.dataset.f;
+  for (const x of $('filtres').children) x.setAttribute('aria-pressed', x === b); afficher() });
+$('rafraichir').onclick = charger; $('deconnecter').onclick = () => { erreurConnexion(''); deconnecter() };
+$('cle').addEventListener('input', preparerLien);
+$('valider').onclick = async () => {
+  const code = $('code').value.trim(); if (!code || !mem.lire('verif')) return erreurConnexion('Collez la clé, puis le code donné par Dropbox.');
+  $('valider').disabled = true; erreurConnexion('');
+  try { await demanderJeton({ grant_type: 'authorization_code', code, code_verifier: mem.lire('verif') }); mem.mettre('verif', null); demarrer() }
+  catch (e) { erreurConnexion(e.refus ? 'Code refusé. Un code ne sert qu’une fois : rouvrez Dropbox pour en obtenir un nouveau.' : 'Pas de connexion Internet, ou Dropbox injoignable.') }
+  $('valider').disabled = false;
+};
+let sorti = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { sorti = Date.now(); courante()?.pause() }
+  else if (!$('liste').hidden && $('lecteur').hidden && Date.now() - sorti > 6e4) charger();
+});
+function demarrer(){
+  if (mem.lire('refresh')) { $('connexion').hidden = true; $('liste').hidden = false; charger() }
+  else { $('connexion').hidden = false; $('cle').value = mem.lire('cle') || ''; preparerLien() }
+}
+demarrer();
+}
+</script>
+</body>
+</html>
